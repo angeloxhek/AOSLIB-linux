@@ -1,7 +1,11 @@
 ARCH ?= x86_64
 CROSS_COMPILE ?=
 
-CC ?= $(CROSS_COMPILE)gcc
+.DEFAULT_GOAL := all
+
+ifeq ($(origin CC),default)
+CC := $(CROSS_COMPILE)gcc
+endif
 AR ?= $(CROSS_COMPILE)ar
 CP ?= cp
 MKDIR ?= mkdir -p
@@ -59,7 +63,14 @@ START_OBJ = $(TEMP_DIR)/libc_start.o
 TARGET_LIB = $(BUILD_DIR)/libaoslin.a
 TARGET_START = $(BUILD_DIR)/libc_start.o
 
-.PHONY: all prepare clean check_submodule $(AOSLIB_LIB)
+AOSLIB_INPUTS := $(shell find "$(AOSLIB_DIR)/src" "$(AOSLIB_DIR)/include" "$(AOSLIB_DIR)/agfx" -type f -print 2>/dev/null) \
+                 $(AOSLIB_DIR)/Makefile
+				 
+DEPFLAGS = -MMD -MP -MF $(@:.o=.d) -MT $@
+
+-include $(LIN_OBJS:.o=.d) $(TEMP_DIR)/libc_start.d
+
+.PHONY: all prepare clean check_submodule
 
 all: check_submodule prepare $(TARGET_LIB) $(TARGET_START)
 	@echo "AOSLIBLIN Build Successful for $(ARCH)!"
@@ -78,9 +89,10 @@ prepare:
 	$(Q)$(MKDIR) $(TEMP_DIR)
 	$(Q)$(MKDIR) $(TEMP_DIR)/aos_extracted
 
-$(AOSLIB_LIB): check_submodule
+$(AOSLIB_LIB): $(AOSLIB_INPUTS) | check_submodule
 	$(ECHO) "${PURPLE}[ SUBMAKE ]${NC} Building internal aoslib submodule...\n"
-	$(Q)$(MAKE) -C $(AOSLIB_DIR) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE)
+	$(Q)$(MAKE) -C "$(AOSLIB_DIR)" ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) DEBUG=$(DEBUG) all
+	$(Q)touch "$@"
 
 $(TARGET_LIB): $(LIN_OBJS) $(AOSLIB_LIB)
 	$(ECHO) "${GRAY}[ EXTRACT ]${NC} Unpacking $(AOSLIB_LIB)...\n"
@@ -94,7 +106,7 @@ $(TARGET_START): $(START_OBJ)
 
 $(TEMP_DIR)/%.o: $(SRC_DIR)/%.c | prepare
 	$(ECHO) "${CYAN}[   CC    ]${NC} $<\n"
-	$(Q)$(CC) $(LIB_CFLAGS) -c $< -o $@
+	$(Q)$(CC) $(LIB_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 clean:
 	$(ECHO) "${DRED}[   RM    ]${NC} ${TEMP_DIR}\n"
