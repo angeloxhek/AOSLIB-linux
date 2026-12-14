@@ -73,7 +73,7 @@ DEPFLAGS = -MMD -MP -MF $(@:.o=.d) -MT $@
 .PHONY: all prepare clean check_submodule
 
 all: check_submodule prepare $(TARGET_LIB) $(TARGET_START)
-	@echo "AOSLIBLIN Build Successful for $(ARCH)!"
+	@echo "[ AOSLIBLIN Build Successful for $(ARCH)! ]"
 
 check_submodule:
 	@if [ ! -f "$(AOSLIB_DIR)/Makefile" ]; then \
@@ -83,35 +83,35 @@ check_submodule:
 	fi
 
 prepare:
-	$(ECHO) "${RED}[  MKDIR  ]${NC} ${BUILD_DIR}\n"
+	$(ECHO) "${RED}[  MKDIR  ]${NC} (AOSLIBLIN) ${BUILD_DIR}\n"
 	$(Q)$(MKDIR) $(BUILD_DIR)
-	$(ECHO) "${RED}[  MKDIR  ]${NC} ${TEMP_DIR}\n"
+	$(ECHO) "${RED}[  MKDIR  ]${NC} (AOSLIBLIN) ${TEMP_DIR}\n"
 	$(Q)$(MKDIR) $(TEMP_DIR)
 	$(Q)$(MKDIR) $(TEMP_DIR)/aos_extracted
 
 $(AOSLIB_LIB): $(AOSLIB_INPUTS) | check_submodule
-	$(ECHO) "${PURPLE}[ SUBMAKE ]${NC} Building internal aoslib submodule...\n"
+	$(ECHO) "${PURPLE}[ SUBMAKE ]${NC} (AOSLIBLIN) ${AOSLIB_DIR}\n"
 	$(Q)$(MAKE) -C "$(AOSLIB_DIR)" ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) DEBUG=$(DEBUG) all
 	$(Q)touch "$@"
 
 $(TARGET_LIB): $(LIN_OBJS) $(AOSLIB_LIB)
-	$(ECHO) "${GRAY}[ EXTRACT ]${NC} Unpacking $(AOSLIB_LIB)...\n"
+	$(ECHO) "${GRAY}[ EXTRACT ]${NC} (AOSLIBLIN) Unpacking $(AOSLIB_LIB)...\n"
 	$(Q)cd $(TEMP_DIR)/aos_extracted && $(AR) x $(AOSLIB_LIB)
-	$(ECHO) "${LCYAN}[   AR    ]${NC} $@\n"
+	$(ECHO) "${LCYAN}[   AR    ]${NC} (AOSLIBLIN) $@\n"
 	$(Q)$(AR) rcs $@ $(LIN_OBJS) $(TEMP_DIR)/aos_extracted/*.o
 
 $(TARGET_START): $(START_OBJ)
-	$(ECHO) "${BROWN}[   CP    ]${NC} $< ${GREEN}->${NC} $@\n"
+	$(ECHO) "${BROWN}[   CP    ]${NC} (AOSLIBLIN) $< ${GREEN}->${NC} $@\n"
 	$(Q)$(CP) $< $@
 
 $(TEMP_DIR)/%.o: $(SRC_DIR)/%.c | prepare
-	$(ECHO) "${CYAN}[   CC    ]${NC} $<\n"
+	$(ECHO) "${CYAN}[   CC    ]${NC} (AOSLIBLIN) $<\n"
 	$(Q)$(CC) $(LIB_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 clean:
-	$(ECHO) "${DRED}[   RM    ]${NC} ${TEMP_DIR}\n"
+	$(ECHO) "${DRED}[   RM    ]${NC} (AOSLIBLIN) ${TEMP_DIR}\n"
 	$(Q)$(RM) $(TEMP_DIR)
-	$(ECHO) "${DRED}[   RM    ]${NC} ${BUILD_DIR}\n"
+	$(ECHO) "${DRED}[   RM    ]${NC} (AOSLIBLIN) ${BUILD_DIR}\n"
 	$(Q)$(RM) $(BUILD_DIR)
 	@if [ -f "$(AOSLIB_DIR)/Makefile" ]; then \
 		$(MAKE) -s -C $(AOSLIB_DIR) clean; \
